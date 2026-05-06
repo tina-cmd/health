@@ -126,9 +126,9 @@ const handleRegister = async () => {
     password.value = ''
     confirmPassword.value = ''
 
-    // wait 5 seconds, then redirect to '/'
+    // wait 5 seconds, then redirect to '/app/home'
     setTimeout(() => {
-      router.push('/')
+      router.push('/app/home')
     }, 5000)
   } catch (err) {
     console.error(err)
@@ -217,7 +217,7 @@ const handleRegister = async () => {
           <div class="reg-button-row">
             <button
               class="hs-btn hs-btn-secondary hs-btn-lg reg-btn-cancel"
-              @click="router.push('/')"
+              @click="router.push('/app/home')"
             >
               Back to Login
             </button>

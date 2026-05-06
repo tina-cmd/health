@@ -39,6 +39,14 @@ const memberSearchQuery = ref('')
 const showAddMemberModal = ref(false)
 const newMember = ref({})
 
+// Childcare (Vitamin A) record form state
+const showChildcareModal = ref(false)
+const childcareRecord = ref({})
+const femaleHeads = ref([])
+const mothersSearchQuery = ref('')
+const useManualMotherInput = ref(false)
+const childcareLoadingHeads = ref(false)
+
 // Service detection for add member form
 const memberDetection = useServiceDetection()
 
@@ -144,6 +152,105 @@ const archiveMember = async (member) => {
   }
 }
 
+const fetchFemaleHeads = async () => {
+  childcareLoadingHeads.value = true
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError) throw userError
+    if (!user) throw new Error('Not authenticated')
+
+    const userBarangay = user.user_metadata?.barangay
+    if (!userBarangay) throw new Error('No barangay assigned')
+
+    const { data, error: err } = await supabase
+      .from('household_heads')
+      .select('head_id, lastname, firstname, middlename, suffix')
+      .eq('barangay', userBarangay)
+      .eq('sex', 'F')
+      .eq('is_archived', false)
+      .order('lastname', { ascending: true })
+
+    if (err) throw err
+    femaleHeads.value = data || []
+  } catch (e) {
+    console.error('Error fetching female heads:', e)
+    toast.error('Error loading household heads.')
+  } finally {
+    childcareLoadingHeads.value = false
+  }
+}
+
+const initChildcareRecord = async (member) => {
+  // Initialize form with member data
+  childcareRecord.value = {
+    purok: selectedHead.value?.purok || '',
+    lastname: member.lastname,
+    firstname: member.firstname,
+    middlename: member.middlename,
+    suffix: member.suffix,
+    age: member.birthdate ? calculateAge(member.birthdate) : (member.age || ''),
+    birthdate: member.birthdate || '',
+    gender: member.sex || '',
+    mother_name: ''
+  }
+  mothersSearchQuery.value = ''
+  useManualMotherInput.value = false
+  
+  // Fetch female household heads for dropdown
+  await fetchFemaleHeads()
+  showChildcareModal.value = true
+}
+
+const selectMotherFromList = (mother) => {
+  const fullName = `${mother.firstname} ${mother.middlename ? mother.middlename + ' ' : ''}${mother.lastname}${mother.suffix ? ' ' + mother.suffix : ''}`.trim()
+  childcareRecord.value.mother_name = fullName
+  mothersSearchQuery.value = ''
+}
+
+const saveChildcareRecord = async () => {
+  if (!childcareRecord.value.firstname || !childcareRecord.value.lastname) {
+    toast.warning('Child first name and last name are required.')
+    return
+  }
+  if (!childcareRecord.value.mother_name) {
+    toast.warning('Mother\'s name is required.')
+    return
+  }
+
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError) throw userError
+    if (!user) throw new Error('Not authenticated')
+
+    const payload = {
+      purok: childcareRecord.value.purok,
+      lastname: childcareRecord.value.lastname,
+      firstname: childcareRecord.value.firstname,
+      middlename: childcareRecord.value.middlename || null,
+      suffix: childcareRecord.value.suffix || null,
+      age: childcareRecord.value.age ? parseInt(childcareRecord.value.age) : null,
+      birthdate: childcareRecord.value.birthdate || null,
+      gender: childcareRecord.value.gender || null,
+      mother_name: childcareRecord.value.mother_name,
+      is_archived: false,
+      created_at: new Date().toISOString()
+    }
+
+    const { error } = await supabase
+      .from('childcare_vitamina_records')
+      .insert([payload])
+
+    if (error) throw error
+
+    toast.success('Vitamin A record created successfully.')
+    showChildcareModal.value = false
+    childcareRecord.value = {}
+  } catch (e) {
+    console.error('Error saving childcare record:', e)
+    toast.error('Error saving Vitamin A record: ' + (e.message || e))
+  }
+}
+
 const filteredModalMembers = computed(() => {
   if (!memberSearchQuery.value.trim()) return members.value
   const q = memberSearchQuery.value.toLowerCase()
@@ -152,6 +259,16 @@ const filteredModalMembers = computed(() => {
     (m.firstname && m.firstname.toLowerCase().includes(q)) ||
     (m.middlename && m.middlename.toLowerCase().includes(q)) ||
     (m.relationship && m.relationship.toLowerCase().includes(q))
+  )
+})
+
+const filteredFemaleHeads = computed(() => {
+  if (!mothersSearchQuery.value.trim()) return femaleHeads.value
+  const q = mothersSearchQuery.value.toLowerCase()
+  return femaleHeads.value.filter(m =>
+    (m.lastname && m.lastname.toLowerCase().includes(q)) ||
+    (m.firstname && m.firstname.toLowerCase().includes(q)) ||
+    (m.middlename && m.middlename.toLowerCase().includes(q))
   )
 })
 
@@ -765,6 +882,9 @@ const exportreportPdf = async () => {
                     <td>{{ m.medical_history || '-' }}</td>
                     <td>
                       <div class="member-action-btns">
+                        <button v-if="userRole === 'BHW'" class="hs-btn hs-btn-success hs-btn-sm" @click="initChildcareRecord(m)" title="Record Vitamin A">
+                          <span class="mdi mdi-plus-circle-outline"></span>
+                        </button>
                         <button v-if="userRole === 'BHW' || userRole === 'Admin'" class="hs-btn hs-btn-primary hs-btn-sm" @click="editMemberRecord(m)" title="Edit">
                           <span class="mdi mdi-pencil-outline"></span>
                         </button>
@@ -1273,6 +1393,103 @@ const exportreportPdf = async () => {
           </div>
         </div>
       </div>
+
+      <!-- Childcare (Vitamin A) Record Modal -->
+      <div v-if="showChildcareModal" class="hs-modal-overlay" style="z-index: 9100;" @click.self="showChildcareModal = false">
+        <div class="hs-modal hs-modal-lg">
+          <div class="hs-modal-header">
+            <h3>Record Vitamin A: {{ childcareRecord.firstname }} {{ childcareRecord.lastname }}</h3>
+            <button class="hs-modal-close" @click="showChildcareModal = false">&times;</button>
+          </div>
+          <div class="hs-modal-body">
+            <form @submit.prevent="saveChildcareRecord">
+              <div class="hs-form-row">
+                <div class="hs-form-group">
+                  <label class="hs-label">Purok</label>
+                  <input v-model="childcareRecord.purok" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+                <div class="hs-form-group">
+                  <label class="hs-label">Last Name</label>
+                  <input v-model="childcareRecord.lastname" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+              </div>
+              <div class="hs-form-row">
+                <div class="hs-form-group">
+                  <label class="hs-label">First Name</label>
+                  <input v-model="childcareRecord.firstname" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+                <div class="hs-form-group">
+                  <label class="hs-label">Middle Name</label>
+                  <input v-model="childcareRecord.middlename" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+              </div>
+              <div class="hs-form-row">
+                <div class="hs-form-group">
+                  <label class="hs-label">Suffix</label>
+                  <input v-model="childcareRecord.suffix" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+                <div class="hs-form-group">
+                  <label class="hs-label">Age</label>
+                  <input v-model="childcareRecord.age" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+              </div>
+              <div class="hs-form-row">
+                <div class="hs-form-group">
+                  <label class="hs-label">Birthdate</label>
+                  <input v-model="childcareRecord.birthdate" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+                <div class="hs-form-group">
+                  <label class="hs-label">Gender</label>
+                  <input v-model="childcareRecord.gender" type="text" class="hs-input hs-input--readonly" readonly>
+                </div>
+              </div>
+
+              <!-- Mother's Name Selection -->
+              <div class="hs-form-row">
+                <div class="hs-form-group" style="flex: 1;">
+                  <label class="hs-label">Full name of Mother <span class="hs-text-danger">*</span></label>
+                  <div v-if="!useManualMotherInput" class="childcare-mother-select">
+                    <div class="hs-search-box" style="margin-bottom: 8px;">
+                      <span class="mdi mdi-magnify"></span>
+                      <input v-model="mothersSearchQuery" type="search" placeholder="Search female household head..." />
+                    </div>
+                    <div v-if="childcareLoadingHeads" class="hs-text-center" style="padding: 16px;">
+                      <div class="hs-spinner"></div>
+                      <p>Loading household heads...</p>
+                    </div>
+                    <div v-else-if="filteredFemaleHeads.length > 0" class="mothers-dropdown">
+                      <div v-for="mother in filteredFemaleHeads" :key="mother.head_id" class="mother-item" @click="selectMotherFromList(mother)">
+                        <div class="mother-name">{{ mother.firstname }} {{ mother.middlename ? mother.middlename + ' ' : '' }}{{ mother.lastname }}{{ mother.suffix ? ' ' + mother.suffix : '' }}</div>
+                      </div>
+                    </div>
+                    <div v-else class="hs-text-muted" style="padding: 12px; text-align: center;">
+                      No female household heads found
+                    </div>
+                    <div style="padding: 8px 0; border-top: 1px solid var(--hs-gray-200); margin-top: 8px;">
+                      <button type="button" class="hs-btn hs-btn-sm hs-btn-secondary" @click="useManualMotherInput = true">
+                        <span class="mdi mdi-pencil"></span> Enter Manually
+                      </button>
+                    </div>
+                  </div>
+                  <div v-else>
+                    <input v-model="childcareRecord.mother_name" type="text" class="hs-input" required>
+                    <button type="button" class="hs-btn hs-btn-sm hs-btn-secondary" style="margin-top: 8px;" @click="useManualMotherInput = false">
+                      <span class="mdi mdi-magnify"></span> Use Dropdown
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hs-modal-footer hs-modal-footer--flat">
+                <button type="button" class="hs-btn hs-btn-secondary" @click="showChildcareModal = false">Cancel</button>
+                <button type="submit" class="hs-btn hs-btn-primary">
+                  <span class="mdi mdi-plus"></span> Record Vitamin A
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
 </template>
 
@@ -1288,6 +1505,15 @@ const exportreportPdf = async () => {
 .members-toolbar .hs-search-box { flex: 1; max-width: 320px; }
 .member-action-btns { display: flex; gap: 4px; }
 .hs-modal-footer--flat { border-top: none; padding-top: 8px; }
+
+/* Childcare Modal Styles */
+.childcare-mother-select { border: 1px solid var(--hs-gray-200); border-radius: var(--hs-radius-lg); padding: 12px; background: var(--hs-gray-50); }
+.mothers-dropdown { max-height: 250px; overflow-y: auto; border: 1px solid var(--hs-gray-200); border-radius: var(--hs-radius-md); background: var(--hs-white); }
+.mother-item { padding: 10px 12px; border-bottom: 1px solid var(--hs-gray-100); cursor: pointer; transition: background-color 150ms ease; }
+.mother-item:last-child { border-bottom: none; }
+.mother-item:hover { background-color: var(--hs-primary-bg); color: var(--hs-primary); }
+.mother-name { font-size: var(--hs-font-size-sm); font-weight: 500; }
+.hs-text-center { text-align: center; }
 
 /* Service Detection Panel */
 .svc-detection-panel { margin: 16px 0; padding: 16px; background: linear-gradient(135deg, #f0f7ff 0%, #f5f0ff 100%); border-radius: 10px; border: 1px solid #d0e3ff; }

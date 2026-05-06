@@ -6,6 +6,8 @@ import { getAgeDistribution } from '@/utils/ageClassification'
 
 const router = useRouter()
 const loading = ref(true)
+const scrollY = ref(0)
+const featuresSection = ref(null)
 
 const events = ref([])
 const medicine = ref([])
@@ -70,7 +72,18 @@ const eventTypeIcon = (type) => {
   return map[type] || 'mdi-calendar'
 }
 
+const scrollToFeatures = () => {
+  if (featuresSection.value) {
+    featuresSection.value.scrollIntoView({ behavior: 'smooth' })
+  }
+}
+
 onMounted(async () => {
+  // Add scroll listener
+  window.addEventListener('scroll', () => {
+    scrollY.value = window.scrollY
+  })
+
   try {
     const [evRes, medRes, toolRes, hhRes, membersRes] = await Promise.all([
       supabase.from('events').select('*').order('start', { ascending: true }),
@@ -107,28 +120,83 @@ onMounted(async () => {
 
 <template>
   <div class="public-page">
-    <!-- Hero Header -->
-    <header class="public-hero">
-      <div class="public-hero-bg"></div>
-      <div class="public-hero-content">
-        <div class="public-hero-top">
-          <div class="public-brand">
-            <img src="/images/logo.png" alt="HealthSync" class="public-logo" />
-            <div>
-              <h1 class="public-title">Buenavista HealthSync</h1>
-              <p class="public-subtitle">Municipality of Buenavista, Agusan del Norte</p>
-            </div>
+    <!-- Navigation Bar -->
+    <nav class="modern-navbar">
+      <div class="navbar-container">
+        <div class="navbar-brand">
+          <img src="/images/logo.png" alt="HealthSync" class="navbar-logo" />
+          <h1 class="navbar-title">HealthSync</h1>
+        </div>
+        <button class="modern-btn-secondary" @click="router.push('/admin')">
+          <span class="mdi mdi-login-variant"></span> Sign In
+        </button>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="modern-hero">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-text-group">
+          <span class="hero-tag">COMMUNITY HEALTH MANAGEMENT</span>
+          <h2 class="hero-title">Empowering Community Health</h2>
+          <p class="hero-subtitle">Integrated health management system for Buenavista, Agusan del Norte</p>
+          <div class="hero-cta">
+            <button class="modern-btn-primary" @click="router.push('/admin')">
+              <span class="mdi mdi-arrow-right"></span> Access System
+            </button>
+            <button class="modern-btn-outline" @click="scrollToFeatures">
+              <span class="mdi mdi-information-outline"></span> Learn More
+            </button>
           </div>
-          <button class="hs-btn hs-btn-primary" @click="router.push('/admin')">
-            <span class="mdi mdi-login"></span> Sign In
-          </button>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-card hero-card-1">
+            <span class="mdi mdi-heart-pulse"></span>
+            <p>Real-time Health Monitoring</p>
+          </div>
+          <div class="hero-card hero-card-2">
+            <span class="mdi mdi-chart-line"></span>
+            <p>Data Analytics & Reports</p>
+          </div>
+          <div class="hero-card hero-card-3">
+            <span class="mdi mdi-account-multiple"></span>
+            <p>Community Management</p>
+          </div>
         </div>
       </div>
     </header>
 
+    <!-- Key Metrics Section -->
+    <section class="metrics-section">
+      <div class="metrics-container">
+        <div v-if="loading" class="metrics-loading">
+          <div class="hs-spinner"></div>
+        </div>
+        <template v-else>
+          <div class="metric-item">
+            <div class="metric-number">{{ stats.households }}</div>
+            <div class="metric-label">Households</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-number">{{ stats.population }}</div>
+            <div class="metric-label">Population</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-number">{{ stats.maleCount }}</div>
+            <div class="metric-label">Male</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-number">{{ stats.femaleCount }}</div>
+            <div class="metric-label">Female</div>
+          </div>
+        </template>
+      </div>
+    </section>
+
     <!-- Page Intro -->
-    <div class="public-intro" style="margin-bottom: 20px;">
-      <h2 class="public-intro-title">Public Health Dashboard</h2>
+    <div class="public-intro">
+      <h2 class="public-intro-title">📊 Public Health Dashboard</h2>
       <p class="public-intro-desc">Stay informed about community health programs, upcoming events, and available medical resources in our barangay.</p>
     </div>
 
@@ -140,253 +208,205 @@ onMounted(async () => {
       </div>
 
       <template v-else>
-        <!-- Summary Stats -->
-        <section class="public-section">
-          <div class="public-stats-grid">
-            <div class="public-stat-card public-stat-households">
-              <div class="public-stat-icon-wrap">
-                <span class="mdi mdi-home-group"></span>
-              </div>
-              <div class="public-stat-body">
-                <div class="public-stat-value">{{ stats.households }}</div>
-                <div class="public-stat-label">Registered Households</div>
-              </div>
-            </div>
-            <div class="public-stat-card public-stat-population">
-              <div class="public-stat-icon-wrap">
-                <span class="mdi mdi-account-multiple"></span>
-              </div>
-              <div class="public-stat-body">
-                <div class="public-stat-value">{{ stats.population }}</div>
-                <div class="public-stat-label">Total Population</div>
-              </div>
-            </div>
-            <div class="public-stat-card public-stat-events">
-              <div class="public-stat-icon-wrap">
-                <span class="mdi mdi-calendar-check"></span>
-              </div>
-              <div class="public-stat-body">
-                <div class="public-stat-value">{{ stats.events }}</div>
-                <div class="public-stat-label">Upcoming Events</div>
-              </div>
-            </div>
-            <div class="public-stat-card public-stat-medicine">
-              <div class="public-stat-icon-wrap">
-                <span class="mdi mdi-pill"></span>
-              </div>
-              <div class="public-stat-body">
-                <div class="public-stat-value">{{ stats.medicineTypes }}</div>
-                <div class="public-stat-label">Medicine Types</div>
-              </div>
-            </div>
+        <!-- Features Section -->
+        <section ref="featuresSection" id="features" class="features-section">
+          <div class="section-header">
+            <h2 class="section-title">Our Health Services</h2>
+            <p class="section-subtitle">Comprehensive healthcare solutions for the community</p>
           </div>
-        </section>
-
-        <!-- Population Insights — Gender & Age Distribution -->
-        <section class="public-section">
-          <h2 class="public-section-title"><span class="mdi mdi-chart-pie"></span> Population Insights</h2>
-          <p class="public-section-desc">Demographic breakdown of the barangay population.</p>
-
-          <div class="public-two-col">
-            <!-- Gender Distribution -->
-            <div class="public-card">
-              <h3 class="public-card-title"><span class="mdi mdi-gender-male-female"></span> Gender Distribution</h3>
-              <div class="public-gender-chart">
-                <div class="public-gender-bar">
-                  <div
-                    class="public-gender-bar-male"
-                    :style="{ width: genderDistribution.malePercent + '%' }"
-                  ></div>
-                  <div
-                    class="public-gender-bar-female"
-                    :style="{ width: genderDistribution.femalePercent + '%' }"
-                  ></div>
-                </div>
-                <div class="public-gender-legend">
-                  <div class="public-gender-legend-item">
-                    <span class="public-gender-dot" style="background: #1976D2;"></span>
-                    <span>Male: <strong>{{ genderDistribution.male }}</strong> ({{ genderDistribution.malePercent }}%)</span>
-                  </div>
-                  <div class="public-gender-legend-item">
-                    <span class="public-gender-dot" style="background: #E91E63;"></span>
-                    <span>Female: <strong>{{ genderDistribution.female }}</strong> ({{ genderDistribution.femalePercent }}%)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Age Distribution -->
-            <div class="public-card">
-              <h3 class="public-card-title"><span class="mdi mdi-account-group"></span> Age Groups</h3>
-              <div class="public-age-distribution">
-                <div
-                  v-for="group in ageDistribution"
-                  :key="group.key"
-                  class="public-age-row"
-                >
-                  <div class="public-age-label">{{ group.label }}</div>
-                  <div class="public-age-bar-wrap">
-                    <div
-                      class="public-age-bar-fill"
-                      :style="{
-                        width: (stats.population > 0 ? (group.count / stats.population) * 100 : 0) + '%',
-                        background: group.color
-                      }"
-                    ></div>
-                  </div>
-                  <div class="public-age-count">{{ group.count }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Household Classification Summary -->
-        <section class="public-section">
-          <h2 class="public-section-title"><span class="mdi mdi-tag-multiple"></span> Household Classifications</h2>
-          <p class="public-section-desc">Summary of household categories in the barangay.</p>
-          <div class="public-classification-grid">
-            <div
-              v-for="cls in classificationSummary"
-              :key="cls.key"
-              class="public-classification-card"
-            >
-              <div class="public-classification-icon" :style="{ color: cls.color }">
-                <span :class="'mdi ' + cls.icon"></span>
-              </div>
-              <div class="public-classification-body">
-                <div class="public-classification-count">{{ cls.count }}</div>
-                <div class="public-classification-label">{{ cls.label }}</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Health Programs -->
-        <section class="public-section">
-          <h2 class="public-section-title"><span class="mdi mdi-medical-bag"></span> Health Programs</h2>
-          <p class="public-section-desc">Our barangay provides the following health services to all residents.</p>
-          <div class="public-programs-grid">
-            <div class="public-program-card">
-              <div class="public-program-icon" style="background: #e8f5e9; color: #2e7d32;">
+          <div class="features-grid">
+            <div class="feature-card">
+              <div class="feature-icon" style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9);">
                 <span class="mdi mdi-home-group"></span>
               </div>
               <h3>Household Profiling</h3>
-              <p>Comprehensive household and population tracking across all puroks</p>
+              <p>Comprehensive household and population tracking across all puroks to ensure no one is left behind</p>
+              <ul class="feature-list">
+                <li><span class="mdi mdi-check-circle"></span> Population tracking</li>
+                <li><span class="mdi mdi-check-circle"></span> Demographic data</li>
+                <li><span class="mdi mdi-check-circle"></span> Family profiling</li>
+              </ul>
             </div>
-            <div class="public-program-card">
-              <div class="public-program-icon" style="background: #fce4ec; color: #c62828;">
+            <div class="feature-card">
+              <div class="feature-icon" style="background: linear-gradient(135deg, #fce4ec, #f8bbd0);">
                 <span class="mdi mdi-mother-nurse"></span>
               </div>
-              <h3>Maternal and Women Care</h3>
-              <p>Women of Reproductive Age monitoring &amp; Cervical Cancer Screening</p>
+              <h3>Maternal & Women Care</h3>
+              <p>Specialized care for women of reproductive age and cervical cancer screening programs</p>
+              <ul class="feature-list">
+                <li><span class="mdi mdi-check-circle"></span> WRA monitoring</li>
+                <li><span class="mdi mdi-check-circle"></span> Cancer screening</li>
+                <li><span class="mdi mdi-check-circle"></span> Prenatal care</li>
+              </ul>
             </div>
-            <div class="public-program-card">
-              <div class="public-program-icon" style="background: #e3f2fd; color: #1565c0;">
+            <div class="feature-card">
+              <div class="feature-icon" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
                 <span class="mdi mdi-baby-face-outline"></span>
               </div>
-              <h3>Child Care</h3>
-              <p>Vitamin A supplementation program for children ages 1-4</p>
+              <h3>Child Care Programs</h3>
+              <p>Vitamin A supplementation and nutritional programs for children aged 1-4 years</p>
+              <ul class="feature-list">
+                <li><span class="mdi mdi-check-circle"></span> Vitamin supplementation</li>
+                <li><span class="mdi mdi-check-circle"></span> Growth monitoring</li>
+                <li><span class="mdi mdi-check-circle"></span> Nutritional support</li>
+              </ul>
             </div>
-            <div class="public-program-card">
-              <div class="public-program-icon" style="background: #fff3e0; color: #e65100;">
+            <div class="feature-card">
+              <div class="feature-icon" style="background: linear-gradient(135deg, #fff3e0, #ffe0b2);">
                 <span class="mdi mdi-shield-plus"></span>
               </div>
               <h3>Preventive Health</h3>
-              <p>Mass deworming program for children and adolescents ages 10-19</p>
+              <p>Mass deworming and health promotion programs for children and adolescents</p>
+              <ul class="feature-list">
+                <li><span class="mdi mdi-check-circle"></span> Deworming programs</li>
+                <li><span class="mdi mdi-check-circle"></span> Health education</li>
+                <li><span class="mdi mdi-check-circle"></span> Disease prevention</li>
+              </ul>
             </div>
           </div>
         </section>
 
-        <div class="public-two-col">
-          <!-- Upcoming Events -->
-          <section class="public-section">
-            <h2 class="public-section-title"><span class="mdi mdi-calendar-month-outline"></span> Upcoming Events</h2>
-            <div class="public-card">
-              <div v-if="upcomingEvents.length === 0" class="hs-empty-state">
-                <span class="mdi mdi-calendar-blank-outline" style="font-size: 40px; color: var(--hs-gray-300);"></span>
-                <p>No upcoming events scheduled</p>
+        <!-- Inventory & Events Section -->
+        <section class="inventory-events-section">
+          <div class="section-header">
+            <h2 class="section-title">Resources & Activities</h2>
+            <p class="section-subtitle">Current inventory and scheduled health activities</p>
+          </div>
+          
+          <div class="inventory-events-grid">
+            <!-- Upcoming Events -->
+            <div class="resource-card">
+              <div class="card-header">
+                <h3><span class="mdi mdi-calendar-month-outline"></span> Upcoming Events</h3>
               </div>
-              <div v-else class="public-events-list">
-                <div v-for="ev in upcomingEvents" :key="ev.id" class="public-event-item">
-                  <div class="public-event-date">
-                    <div class="public-event-month">{{ new Date(ev.start).toLocaleDateString('en', { month: 'short' }) }}</div>
-                    <div class="public-event-day">{{ new Date(ev.start).getDate() }}</div>
+              <div v-if="upcomingEvents.length === 0" class="resource-empty">
+                <span class="mdi mdi-calendar-blank-outline"></span>
+                <p>No upcoming events</p>
+              </div>
+              <div v-else class="events-list">
+                <div v-for="ev in upcomingEvents.slice(0, 8)" :key="ev.id" class="event-item">
+                  <div class="event-date-badge">
+                    <div class="date-month">{{ new Date(ev.start).toLocaleDateString('en', { month: 'short' }) }}</div>
+                    <div class="date-day">{{ new Date(ev.start).getDate() }}</div>
                   </div>
-                  <div class="public-event-info">
-                    <div class="public-event-title">{{ ev.text }}</div>
-                    <div class="public-event-meta">
-                      <span class="public-event-badge" :style="{ background: eventTypeColor(ev.type) + '18', color: eventTypeColor(ev.type) }">
-                        <span :class="'mdi ' + eventTypeIcon(ev.type)"></span> {{ ev.type }}
-                      </span>
-                      <span v-if="ev.description" class="public-event-desc">{{ ev.description }}</span>
+                  <div class="event-details">
+                    <div class="event-title">{{ ev.text }}</div>
+                    <div class="event-type" :style="{ background: eventTypeColor(ev.type) + '18', color: eventTypeColor(ev.type) }">
+                      <span class="mdi" :class="'mdi-' + (ev.type === 'event' ? 'calendar-star' : ev.type === 'task' ? 'checkbox-marked-circle-outline' : 'bell-ring-outline')"></span>
+                      {{ ev.type }}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </section>
 
-          <!-- Inventory -->
-          <section class="public-section">
-            <h2 class="public-section-title"><span class="mdi mdi-pill"></span> Medicine Availability</h2>
-            <div class="public-card">
-              <div v-if="availableMedicine.length === 0" class="hs-empty-state">
-                <span class="mdi mdi-pill" style="font-size: 40px; color: var(--hs-gray-300);"></span>
+            <!-- Medicine Inventory -->
+            <div class="resource-card">
+              <div class="card-header">
+                <h3><span class="mdi mdi-pill"></span> Medicine Inventory</h3>
+              </div>
+              <div v-if="availableMedicine.length === 0" class="resource-empty">
+                <span class="mdi mdi-pill"></span>
                 <p>No medicine in stock</p>
               </div>
-              <div v-else>
-                <div v-if="lowStockMedicine.length > 0" class="public-low-stock-banner">
-                  <span class="mdi mdi-alert-circle-outline"></span>
-                  {{ lowStockMedicine.length }} medicine(s) running low on stock
+              <div v-else class="inventory-list">
+                <div v-for="med in availableMedicine.slice(0, 10)" :key="med.medicine_id" class="inventory-item">
+                  <div class="inventory-info">
+                    <div class="inventory-name">{{ med.name }}</div>
+                    <div class="inventory-quantity">{{ med.quantity }} units</div>
+                  </div>
+                  <div
+                    v-if="med.quantity <= 5"
+                    class="status-badge status-low"
+                  >Low</div>
+                  <div
+                    v-else-if="med.quantity <= 20"
+                    class="status-badge status-moderate"
+                  >Moderate</div>
+                  <div v-else class="status-badge status-good">Good</div>
                 </div>
-                <table class="hs-table">
-                  <thead>
-                    <tr><th>Medicine</th><th>Stock</th><th>Status</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="m in availableMedicine" :key="m.medicine_id">
-                      <td>{{ m.name }}</td>
-                      <td>{{ m.quantity }}</td>
-                      <td>
-                        <span v-if="m.quantity <= 5" class="hs-badge hs-badge-danger">Low Stock</span>
-                        <span v-else-if="m.quantity <= 20" class="hs-badge hs-badge-warning">Moderate</span>
-                        <span v-else class="hs-badge hs-badge-success">Available</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </div>
 
-            <h2 class="public-section-title" style="margin-top: 24px;"><span class="mdi mdi-wrench"></span> Tools &amp; Equipment</h2>
-            <div class="public-card">
-              <div v-if="availableTools.length === 0" class="hs-empty-state">
-                <span class="mdi mdi-wrench" style="font-size: 40px; color: var(--hs-gray-300);"></span>
+            <!-- Tools & Equipment -->
+            <div class="resource-card">
+              <div class="card-header">
+                <h3><span class="mdi mdi-wrench"></span> Equipment Available</h3>
+              </div>
+              <div v-if="availableTools.length === 0" class="resource-empty">
+                <span class="mdi mdi-wrench"></span>
                 <p>No tools available</p>
               </div>
-              <table v-else class="hs-table">
-                <thead>
-                  <tr><th>Tool</th><th>Available</th></tr>
-                </thead>
-                <tbody>
-                  <tr v-for="t in availableTools" :key="t.tool_id">
-                    <td>{{ t.name }}</td>
-                    <td><span class="hs-badge hs-badge-info">{{ t.quantity }}</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div v-else class="inventory-list">
+                <div v-for="tool in availableTools.slice(0, 10)" :key="tool.tool_id" class="inventory-item">
+                  <div class="inventory-info">
+                    <div class="inventory-name">{{ tool.name }}</div>
+                    <div class="inventory-quantity">{{ tool.quantity }} units</div>
+                  </div>
+                  <div class="status-badge status-good">Ready</div>
+                </div>
+              </div>
             </div>
-          </section>
-        </div>
+
+            <!-- Community Stats -->
+            <div class="resource-card">
+              <div class="card-header">
+                <h3><span class="mdi mdi-chart-pie"></span> Population Stats</h3>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-mini">
+                  <div class="stat-value">{{ genderDistribution.male }}</div>
+                  <div class="stat-desc">Male Population</div>
+                  <div class="stat-percent" style="color: #1976D2;">{{ genderDistribution.malePercent }}%</div>
+                </div>
+                <div class="stat-mini">
+                  <div class="stat-value">{{ genderDistribution.female }}</div>
+                  <div class="stat-desc">Female Population</div>
+                  <div class="stat-percent" style="color: #E91E63;">{{ genderDistribution.femalePercent }}%</div>
+                </div>
+                <div class="classification-mini-grid">
+                  <div v-for="cls in classificationSummary" :key="cls.key" class="classification-mini">
+                    <div class="mini-value">{{ cls.count }}</div>
+                    <div class="mini-label">{{ cls.label }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta-section">
+          <div class="cta-content">
+            <h2>Ready to Access the System?</h2>
+            <p>Sign in to access the full health management system and view detailed records.</p>
+            <button class="modern-btn-primary" @click="router.push('/admin')">
+              <span class="mdi mdi-login-variant"></span> Sign In Now
+            </button>
+          </div>
+        </section>
       </template>
     </main>
 
     <!-- Footer -->
-    <footer class="public-footer">
-      <div class="public-footer-inner">
-        <img src="/images/logo.png" alt="HealthSync" class="public-footer-logo" />
-        <p>&copy; 2025 Buenavista HealthSync &mdash; Municipality of Buenavista, Agusan del Norte. All rights reserved.</p>
+    <footer class="modern-footer">
+      <div class="footer-content">
+        <div class="footer-section">
+          <img src="/images/logo.png" alt="HealthSync" class="footer-logo" />
+          <p class="footer-text">Community Health Management System</p>
+        </div>
+        <div class="footer-section">
+          <h4>Municipality of Buenavista</h4>
+          <p>Agusan del Norte, Philippines</p>
+        </div>
+        <div class="footer-section">
+          <h4>Contact</h4>
+          <p>Buenavista Health Center</p>
+          <p><span class="mdi mdi-phone"></span> Available for inquiries</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2025 Buenavista HealthSync. All rights reserved.</p>
       </div>
     </footer>
   </div>
@@ -795,125 +815,985 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-/* Age Distribution */
-.public-age-distribution {
+<style scoped>
+/* =========================
+   MODERN LANDING PAGE DESIGN
+   ========================= */
+
+.public-page {
+  min-height: 100vh;
+  background: #f5f9f7;
+  color: #1f2937;
+}
+
+/* =====================
+   NAVIGATION BAR
+   ===================== */
+.modern-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+  backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.navbar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navbar-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.navbar-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--hs-primary);
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+/* =====================
+   HERO SECTION
+   ===================== */
+.modern-hero {
+  position: relative;
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%);
+  padding: 80px 24px;
+  overflow: hidden;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 50%, rgba(74, 122, 26, 0.08) 0%, transparent 50%),
+              radial-gradient(circle at 80% 80%, rgba(74, 122, 26, 0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.modern-hero .hero-content {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.hero-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero-tag {
+  display: inline-block;
+  background: rgba(74, 122, 26, 0.1);
+  color: var(--hs-primary-dark);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.hero-title {
+  font-size: 48px;
+  font-weight: 800;
+  color: #1b5e20;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin: 0;
+}
+
+.hero-subtitle {
+  font-size: 18px;
+  color: #2e7d32;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 500px;
+}
+
+.hero-cta {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.hero-visual {
+  position: relative;
+  display: grid;
+  gap: 16px;
+}
+
+.hero-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-weight: 500;
+  color: #374151;
+  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hero-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 35px rgba(0, 0, 0, 0.12);
+  border-color: rgba(74, 122, 26, 0.2);
+}
+
+.hero-card .mdi {
+  font-size: 32px;
+  color: var(--hs-primary);
+  flex-shrink: 0;
+}
+
+.hero-card-1 { animation: slideInUp 0.6s ease-out; }
+.hero-card-2 { animation: slideInUp 0.7s ease-out; }
+.hero-card-3 { animation: slideInUp 0.8s ease-out; }
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =====================
+   METRICS SECTION
+   ===================== */
+.metrics-section {
+  background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+  padding: 60px 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.metrics-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px;
+}
+
+.metrics-loading {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 150px;
+}
+
+.metric-item {
+  background: white;
+  padding: 28px 24px;
+  border-radius: 14px;
+  text-align: center;
+  border: 1px solid #e5e7eb;
+  transition: all 300ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.metric-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  border-color: var(--hs-primary);
+}
+
+.metric-number {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--hs-primary);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.metric-label {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* =====================
+   BUTTONS
+   ===================== */
+.modern-btn-primary,
+.modern-btn-secondary,
+.modern-btn-outline {
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: all 200ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--hs-font-family);
+}
+
+.modern-btn-primary {
+  background: var(--hs-primary);
+  color: white;
+  box-shadow: 0 4px 15px rgba(74, 122, 26, 0.3);
+}
+
+.modern-btn-primary:hover {
+  background: var(--hs-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(74, 122, 26, 0.4);
+}
+
+.modern-btn-primary:active {
+  transform: translateY(0);
+}
+
+.modern-btn-secondary {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.modern-btn-secondary:hover {
+  background: #e5e7eb;
+  transform: translateY(-2px);
+}
+
+.modern-btn-outline {
+  background: transparent;
+  color: var(--hs-primary);
+  border: 2px solid var(--hs-primary);
+}
+
+.modern-btn-outline:hover {
+  background: var(--hs-primary-bg);
+  transform: translateY(-2px);
+}
+
+/* =====================
+   SECTIONS & CONTENT
+   ===================== */
+.section-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.section-title {
+  font-size: 36px;
+  font-weight: 800;
+  color: #1f2937;
+  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+}
+
+.section-subtitle {
+  font-size: 16px;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* Features Section */
+.features-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.feature-card {
+  background: white;
+  padding: 32px 28px;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+  transition: all 300ms ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  border-color: var(--hs-primary);
+}
+
+.feature-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+
+.feature-card h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 12px;
+}
+
+.feature-card > p {
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.6;
+  margin: 0 0 16px;
+  flex-grow: 1;
+}
+
+.feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.public-age-row {
+
+.feature-list li {
+  font-size: 13px;
+  color: #4b5563;
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.public-age-label {
-  width: 120px;
-  font-size: var(--hs-font-size-xs);
-  font-weight: 500;
-  color: var(--hs-gray-600);
-  text-align: right;
-  flex-shrink: 0;
-}
-.public-age-bar-wrap {
-  flex: 1;
-  height: 16px;
-  background: var(--hs-gray-100);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.public-age-bar-fill {
-  height: 100%;
-  border-radius: 8px;
-  transition: width 0.6s ease;
-  min-width: 2px;
-}
-.public-age-count {
-  width: 40px;
-  font-size: var(--hs-font-size-sm);
-  font-weight: 600;
-  color: var(--hs-gray-800);
-  text-align: right;
+  gap: 8px;
 }
 
-/* Household Classification Grid */
-.public-classification-grid {
+.feature-list .mdi {
+  color: var(--hs-primary);
+  font-size: 16px;
+}
+
+/* Overview Section */
+.overview-section {
+  display: none;
+}
+
+/* Inventory & Events Section */
+.inventory-events-section {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 80px 24px;
+}
+
+.inventory-events-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
 }
-.public-classification-card {
+
+.resource-card {
+  background: white;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  transition: all 300ms ease;
+}
+
+.resource-card:hover {
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+  border-color: var(--hs-primary);
+}
+
+.card-header {
+  padding: 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+}
+
+.card-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  background: var(--hs-white);
-  border-radius: var(--hs-radius-xl);
-  border: 1px solid var(--hs-border);
-  box-shadow: var(--hs-shadow-sm);
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  gap: 8px;
 }
-.public-classification-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--hs-shadow-md);
+
+.card-header .mdi {
+  color: var(--hs-primary);
+  font-size: 20px;
 }
-.public-classification-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+
+.resource-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.resource-empty .mdi {
+  font-size: 40px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.events-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.event-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
+  gap: 12px;
+  align-items: flex-start;
+  transition: background 150ms ease;
+}
+
+.event-item:last-child {
+  border-bottom: none;
+}
+
+.event-item:hover {
+  background: #f9fafb;
+}
+
+.event-date-badge {
+  background: var(--hs-primary-bg);
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: center;
+  min-width: 50px;
   flex-shrink: 0;
-  background: currentColor;
-  -webkit-background-clip: text;
-  background-clip: text;
 }
-.public-classification-body {
+
+.date-month {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--hs-primary);
+  text-transform: uppercase;
+}
+
+.date-day {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--hs-primary-dark);
+}
+
+.event-details {
   flex: 1;
 }
-.public-classification-count {
-  font-size: var(--hs-font-size-2xl);
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--hs-gray-900);
+
+.event-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 4px;
 }
-.public-classification-label {
-  font-size: var(--hs-font-size-xs);
+
+.event-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 500;
-  color: var(--hs-gray-500);
+  text-transform: capitalize;
+}
+
+.inventory-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.inventory-item {
+  padding: 14px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 150ms ease;
+}
+
+.inventory-item:last-child {
+  border-bottom: none;
+}
+
+.inventory-item:hover {
+  background: #f9fafb;
+}
+
+.inventory-info {
+  flex: 1;
+}
+
+.inventory-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 2px;
+}
+
+.inventory-quantity {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-low {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-moderate {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-good {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* New Stats Grid for Population Stats Card */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+}
+
+.stat-mini {
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  text-align: center;
+  transition: all 200ms ease;
+}
+
+.stat-mini:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--hs-primary);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-desc {
+  font-size: 11px;
+  color: #6b7280;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 4px;
+}
+
+.stat-percent {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.classification-mini-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.classification-mini {
+  background: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  text-align: center;
+}
+
+.mini-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--hs-primary);
+  line-height: 1;
+}
+
+.mini-label {
+  font-size: 9px;
+  color: #6b7280;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
   margin-top: 2px;
 }
 
+/* CTA Section */
+.cta-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px;
+  background: linear-gradient(135deg, var(--hs-primary-bg) 0%, #dcfce7 100%);
+  border-radius: 20px;
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.cta-content {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.cta-section h2 {
+  font-size: 36px;
+  font-weight: 800;
+  color: #1b5e20;
+  margin: 0 0 16px;
+  letter-spacing: -0.5px;
+}
+
+.cta-section p {
+  font-size: 16px;
+  color: #2e7d32;
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+/* Modern Footer */
+.modern-footer {
+  background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+  color: white;
+  padding: 60px 24px 30px;
+  margin-top: 80px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-section:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.footer-logo {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  opacity: 0.9;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.footer-text {
+  font-size: 13px;
+  color: #d1d5db;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.footer-section h4 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 16px;
+  letter-spacing: -0.3px;
+  color: #f3f4f6;
+}
+
+.footer-section p {
+  font-size: 13px;
+  color: #d1d5db;
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+
+.footer-section p:last-child {
+  margin-bottom: 0;
+}
+
+.footer-bottom {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-top: 30px;
+  text-align: center;
+}
+
+.footer-bottom p {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+  letter-spacing: 0.3px;
+}
+
+/* =====================
+   RESPONSIVE DESIGN
+   ===================== */
 @media (max-width: 1024px) {
-  .public-stats-grid {
+  .modern-hero .hero-content {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .hero-title {
+    font-size: 36px;
+  }
+
+  .metrics-section {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-events-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-content {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 32px;
   }
 }
 
 @media (max-width: 768px) {
-  .public-two-col {
+  .modern-navbar {
+    padding: 10px 16px;
+  }
+
+  .navbar-container {
+    padding: 10px 16px;
+  }
+
+  .navbar-title {
+    font-size: 16px;
+  }
+
+  .modern-hero {
+    padding: 50px 16px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .hero-subtitle {
+    font-size: 15px;
+  }
+
+  .hero-cta {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-cta button {
+    width: 100%;
+  }
+
+  .hero-visual {
+    display: none;
+  }
+
+  .metrics-section {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 40px 16px;
+  }
+
+  .features-section {
+    padding: 60px 16px;
+  }
+
+  .features-grid {
     grid-template-columns: 1fr;
   }
-  .public-hero-top {
-    flex-direction: column;
-    gap: 12px;
-    text-align: center;
+
+  .overview-section {
+    display: none;
   }
-  .public-brand {
-    flex-direction: column;
+
+  .section-title {
+    font-size: 24px;
   }
-  .public-hero-text {
-    text-align: center;
+
+  .inventory-events-section {
+    padding: 60px 16px;
   }
-  .public-hero-text h2 {
-    font-size: var(--hs-font-size-2xl);
-  }
-  .public-main {
-    padding: 0 16px 20px;
-  }
-  .public-stats-grid {
+
+  .inventory-events-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cta-section {
+    padding: 50px 16px;
+    margin-bottom: 40px;
+  }
+
+  .cta-section h2 {
+    font-size: 24px;
+  }
+
+  .modern-footer {
+    padding: 40px 16px 20px;
+    margin-top: 60px;
+  }
+
+  .footer-content {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-title {
+    display: none;
+  }
+
+  .navbar-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hero-title {
+    font-size: 22px;
+  }
+
+  .hero-subtitle {
+    font-size: 14px;
+  }
+
+  .metrics-section {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 30px 16px;
+  }
+
+  .metric-item {
+    padding: 20px 16px;
+  }
+
+  .metric-number {
+    font-size: 28px;
+  }
+
+  .section-title {
+    font-size: 20px;
+  }
+
+  .section-subtitle {
+    font-size: 13px;
+  }
+
+  .feature-card {
+    padding: 20px 16px;
+  }
+
+  .feature-card h3 {
+    font-size: 16px;
+  }
+
+  .feature-list {
+    gap: 6px;
+  }
+
+  .feature-list li {
+    font-size: 12px;
+  }
+
+  .overview-card {
+    padding: 20px 16px;
+  }
+
+  .cta-section {
+    border-radius: 12px;
+    padding: 40px 16px;
+  }
+
+  .cta-section h2 {
+    font-size: 20px;
+  }
+
+  .cta-section p {
+    font-size: 13px;
+  }
+
+  .footer-section {
+    align-items: flex-start;
+  }
+
+  .footer-section h4 {
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
+  .footer-section p {
+    font-size: 12px;
+  }
+
+  .footer-logo {
+    width: 50px;
+    height: 50px;
+  }
+
+  .footer-bottom p {
+    font-size: 11px;
   }
 }
 </style>
+

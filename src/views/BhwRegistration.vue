@@ -115,9 +115,9 @@ const handleRegister = async () => {
     password.value = ''
     confirmPassword.value = ''
 
-    // wait 5 seconds, then redirect to '/'
+    // wait 5 seconds, then redirect to '/app/home'
     setTimeout(() => {
-      router.push('/')
+      router.push('/app/home')
     }, 5000)
   } catch (err) {
     console.error(err)

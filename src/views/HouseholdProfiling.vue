@@ -702,6 +702,12 @@ const showQuickAddForm = ref(false)
 const quickAddForm = ref({})
 const savingQuickAdd = ref(false)
 
+// Childcare form mother's name dropdown
+const femaleHeads = ref([])
+const selectedMotherHeadId = ref('')
+const useManualMotherInput = ref(false)
+const childcareLoadingHeads = ref(false)
+
 const recordTypeOptions = [
   { value: 'wra', label: 'WRA Record', icon: 'mdi-human-female', desc: 'Women of Reproductive Age', table: 'wra_records' },
   { value: 'cervical', label: 'Cervical Screening', icon: 'mdi-shield-check', desc: 'Cervical Cancer Screening', table: 'cervical_screening_records' },
@@ -746,6 +752,51 @@ async function loadEnrolledRecords() {
 // Compute eligible record types for the currently selected person
 const eligibleRecordTypes = ref([])
 
+const fetchFemaleHeads = async () => {
+  childcareLoadingHeads.value = true
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError) throw userError
+    if (!user) throw new Error('Not authenticated')
+
+    const userBarangay = user.user_metadata?.barangay
+    if (!userBarangay) throw new Error('No barangay assigned')
+
+    const { data, error: err } = await supabase
+      .from('household_heads')
+      .select('head_id, lastname, firstname, middlename, suffix')
+      .eq('barangay', userBarangay)
+      .eq('sex', 'F')
+      .eq('is_archived', false)
+      .order('lastname', { ascending: true })
+
+    if (err) throw err
+    femaleHeads.value = data || []
+  } catch (e) {
+    console.error('Error fetching female heads:', e)
+    toast.error('Error loading household heads.')
+  } finally {
+    childcareLoadingHeads.value = false
+  }
+}
+
+const onMotherHeadSelect = (event) => {
+  const selectedId = event.target.value
+  selectedMotherHeadId.value = selectedId
+  if (selectedId === 'manual') {
+    useManualMotherInput.value = true
+    quickAddForm.value.motherName = ''
+    return
+  }
+  useManualMotherInput.value = false
+  const mother = femaleHeads.value.find(h => String(h.head_id) === String(selectedId))
+  if (mother) {
+    quickAddForm.value.motherName = `${mother.firstname} ${mother.middlename ? mother.middlename + ' ' : ''}${mother.lastname}${mother.suffix ? ' ' + mother.suffix : ''}`.trim()
+  } else {
+    quickAddForm.value.motherName = ''
+  }
+}
+
 function computeEligibleRecordTypes(person) {
   const eligible = getEligibleServices(person)
   // Map eligible service tables → record type option values
@@ -768,7 +819,7 @@ const openRecordSelector = (person, type, headPurok) => {
   showRecordSelector.value = true
 }
 
-const proceedToForm = () => {
+const proceedToForm = async () => {
   if (!selectedRecordType.value) { toast.warning('Please select a record type.'); return }
   showRecordSelector.value = false
 
@@ -799,6 +850,10 @@ const proceedToForm = () => {
       age: p.age != null ? p.age : '', birthdate: p.birthdate || '',
       gender: p.sex || '', motherName: ''
     }
+    // Fetch female heads for childcare form
+    await fetchFemaleHeads()
+    selectedMotherHeadId.value = ''
+    useManualMotherInput.value = false
   } else if (selectedRecordType.value === 'deworming') {
     quickAddForm.value = {
       purok: purok, lastname: p.lastname || '', firstname: p.firstname || '',
@@ -1095,7 +1150,7 @@ const saveQuickAddRecord = async () => {
 
       <!-- Quick Add Form Modal -->
       <div v-if="showQuickAddForm" class="hs-modal-overlay" @click.self="showQuickAddForm = false">
-        <div class="hs-modal hs-modal-xl">
+        <div class="hs-modal hs-modal-xl" style="max-width: min(95vw, 1120px);">
           <div class="hs-modal-header">
             <h3>
               {{ selectedRecordType === 'wra' ? 'WRA Record' :
@@ -1171,19 +1226,36 @@ const saveQuickAddRecord = async () => {
             <!-- Childcare Form -->
             <form v-else-if="selectedRecordType === 'childcare'" @submit.prevent="saveQuickAddRecord">
               <div class="hs-form-row">
-                <div class="hs-form-group"><label class="hs-label">Purok</label><input v-model="quickAddForm.purok" class="hs-input" /></div>
-                <div class="hs-form-group"><label class="hs-label">Last Name</label><input v-model="quickAddForm.lastname" class="hs-input" /></div>
-                <div class="hs-form-group"><label class="hs-label">First Name</label><input v-model="quickAddForm.firstname" class="hs-input" /></div>
-                <div class="hs-form-group"><label class="hs-label">Middle Name</label><input v-model="quickAddForm.middlename" class="hs-input" /></div>
-                <div class="hs-form-group"><label class="hs-label">Suffix</label><input v-model="quickAddForm.suffix" class="hs-input" /></div>
+                <div class="hs-form-group"><label class="hs-label">Purok</label><input v-model="quickAddForm.purok" class="hs-input" readonly /></div>
+                <div class="hs-form-group"><label class="hs-label">Last Name</label><input v-model="quickAddForm.lastname" class="hs-input" readonly /></div>
+                <div class="hs-form-group"><label class="hs-label">First Name</label><input v-model="quickAddForm.firstname" class="hs-input" readonly /></div>
+                <div class="hs-form-group"><label class="hs-label">Middle Name</label><input v-model="quickAddForm.middlename" class="hs-input" readonly /></div>
+                <div class="hs-form-group"><label class="hs-label">Suffix</label><input v-model="quickAddForm.suffix" class="hs-input" readonly /></div>
               </div>
               <div class="hs-form-row">
-                <div class="hs-form-group"><label class="hs-label">Age</label><input v-model.number="quickAddForm.age" type="number" class="hs-input" /></div>
-                <div class="hs-form-group"><label class="hs-label">Birthdate</label><input v-model="quickAddForm.birthdate" type="date" class="hs-input" /></div>
+                <div class="hs-form-group"><label class="hs-label">Age</label><input v-model.number="quickAddForm.age" type="number" class="hs-input" readonly /></div>
+                <div class="hs-form-group"><label class="hs-label">Birthdate</label><input v-model="quickAddForm.birthdate" type="date" class="hs-input" readonly /></div>
                 <div class="hs-form-group"><label class="hs-label">Gender</label>
-                  <select v-model="quickAddForm.gender" class="hs-select"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select>
+                  <select v-model="quickAddForm.gender" class="hs-select" disabled><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select>
                 </div>
-                <div class="hs-form-group"><label class="hs-label">Mother Name</label><input v-model="quickAddForm.motherName" class="hs-input" /></div>
+                <div class="hs-form-group" style="flex: 1; min-width: 280px;">
+                  <label class="hs-label">Mother Name</label>
+                  <div v-if="!useManualMotherInput">
+                    <select v-model="selectedMotherHeadId" class="hs-select" @change="onMotherHeadSelect" required>
+                      <option value="">Select mother</option>
+                      <option v-for="mother in femaleHeads" :key="mother.head_id" :value="mother.head_id">
+                        {{ mother.firstname }} {{ mother.middlename ? mother.middlename + ' ' : '' }}{{ mother.lastname }}{{ mother.suffix ? ' ' + mother.suffix : '' }}
+                      </option>
+                      <option value="manual">Enter manually</option>
+                    </select>
+                  </div>
+                  <div v-else>
+                    <input v-model="quickAddForm.motherName" type="text" class="hs-input" required />
+                    <button type="button" class="hs-btn hs-btn-sm hs-btn-secondary" style="margin-top: 8px;" @click="useManualMotherInput = false; selectedMotherHeadId = ''">
+                      <span class="mdi mdi-format-list-bulleted"></span> Select from list
+                    </button>
+                  </div>
+                </div>
               </div>
               <div class="hs-modal-footer hs-modal-footer--flat">
                 <button type="button" class="hs-btn hs-btn-secondary" @click="showQuickAddForm = false">Cancel</button>

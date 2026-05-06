@@ -29,6 +29,7 @@ const ChildcareArchived = () => import('@/views/ChildcareArchived.vue')
 const WraArchived = () => import('@/views/WraArchived.vue')
 const MaternalArchived = () => import('@/views/MaternalArchived.vue')
 const PreventiveHealthArchived = () => import('@/views/PreventiveHealthArchived.vue')
+const PublicDashboard = () => import('@/views/PublicDashboard.vue')
 
 // Normalize role string: "Admin" → "admin", "BHW" → "bhw"
 function normalizeRole(role) {
@@ -48,18 +49,21 @@ const ROLE_LEVELS = {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    // Public landing page
+    { path: '/', name: 'PublicDashboard', component: PublicDashboard, meta: { public: true } },
+
     // Guest routes
     { path: '/admin', name: 'Login', component: LoginView, meta: { guest: true } },
     { path: '/adminregister', name: 'adminregister', component: AdminRegister, meta: { guest: true } },
 
     // Authenticated routes
     {
-      path: '/',
+      path: '/app',
       component: MainLayout,
       meta: { requiresAuth: true },
       children: [
         { path: 'home', name: 'Homeview', component: HomeView },
-        { path: 'dashboard', name: 'Dashboard', redirect: '/home' },
+        { path: 'dashboard', name: 'Dashboard', redirect: '/app/home' },
 
         // Health Services (BHW + Admin)
         { path: 'householdprofile', name: 'householdprofiling', component: HouseholdProfiling },
@@ -100,7 +104,7 @@ const router = createRouter({
       ],
     },
 
-    { path: '/:pathMatch(.*)*', redirect: '/admin' },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
@@ -123,7 +127,7 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (isGuest && session) {
-    return next('/home')
+    return next('/app/home')
   }
 
   if (needsAuth && !session) {
@@ -137,14 +141,14 @@ router.beforeEach(async (to, from, next) => {
 
     if (needsAdmin) {
       if (userLevel < ROLE_LEVELS.admin) {
-        return next('/home')
+        return next('/app/home')
       }
     }
 
     if (minRole) {
       const requiredLevel = ROLE_LEVELS[normalizeRole(minRole)] || 0
       if (userLevel < requiredLevel) {
-        return next('/home')
+        return next('/app/home')
       }
     }
   }

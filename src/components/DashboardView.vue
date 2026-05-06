@@ -303,11 +303,11 @@ function navigateTo(path) {
 }
 
 const navRecords = [
-  { label: 'Household Records', icon: 'mdi-file-document-outline', path: '/hhpsrecords' },
-  { label: 'WRA Records', icon: 'mdi-file-account-outline', path: '/maternalwrarecords' },
-  { label: 'Cervical Screening', icon: 'mdi-file-chart-outline', path: '/maternalccsrecords' },
-  { label: 'Child Care Records', icon: 'mdi-file-document-outline', path: '/childcarerecords' },
-  { label: 'Deworming Records', icon: 'mdi-file-document-outline', path: '/phsrecords' },
+  { label: 'Household Records', icon: 'mdi-file-document-outline', path: '/app/hhpsrecords' },
+  { label: 'WRA Records', icon: 'mdi-file-account-outline', path: '/app/maternalwrarecords' },
+  { label: 'Cervical Screening', icon: 'mdi-file-chart-outline', path: '/app/maternalccsrecords' },
+  { label: 'Child Care Records', icon: 'mdi-file-document-outline', path: '/app/childcarerecords' },
+  { label: 'Deworming Records', icon: 'mdi-file-document-outline', path: '/app/phsrecords' },
 ]
 
 async function logout() {
@@ -425,7 +425,7 @@ async function saveProfile() {
     >
       <!-- Sidebar Header -->
       <div class="hs-sidebar-header">
-        <router-link to="/home" class="hs-logo-link">
+        <router-link to="/app/home" class="hs-logo-link">
           <img src="/images/logo.png" alt="HealthSync" class="hs-logo-img" />
           <span v-if="!sidebarCollapsed || isMobile" class="hs-logo-text">HealthSync</span>
         </router-link>
@@ -439,8 +439,8 @@ async function saveProfile() {
         <!-- Dashboard -->
         <button
           class="hs-nav-item"
-          :class="{ active: isActive('/home') || isActive('/dashboard') }"
-          @click="navigateTo('/home')"
+          :class="{ active: isActive('/app/home') || isActive('/app/dashboard') }"
+          @click="navigateTo('/app/home')"
         >
           <span class="mdi mdi-view-dashboard-outline hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Dashboard</span>
@@ -450,8 +450,8 @@ async function saveProfile() {
         <button
           v-if="userRole === 'BHW' || userRole === 'Admin'"
           class="hs-nav-item"
-          :class="{ active: isActive('/householdprofile') }"
-          @click="navigateTo('/householdprofile')"
+          :class="{ active: isActive('/app/householdprofile') }"
+          @click="navigateTo('/app/householdprofile')"
         >
           <span class="mdi mdi-home-group hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Household Profiling</span>
@@ -461,8 +461,8 @@ async function saveProfile() {
         <button
           v-if="userRole === 'BHW'"
           class="hs-nav-item"
-          :class="{ active: isActive('/eligibility') }"
-          @click="navigateTo('/eligibility')"
+          :class="{ active: isActive('/app/eligibility') }"
+          @click="navigateTo('/app/eligibility')"
         >
           <span class="mdi mdi-clipboard-check-outline hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Service Eligibility</span>
@@ -472,8 +472,8 @@ async function saveProfile() {
         <button
           v-if="userRole === 'BHW'"
           class="hs-nav-item"
-          :class="{ active: isActive('/borrowers') }"
-          @click="navigateTo('/borrowers')"
+          :class="{ active: isActive('/app/borrowers') }"
+          @click="navigateTo('/app/borrowers')"
         >
           <span class="mdi mdi-account-cash-outline hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Borrower Profiling</span>
@@ -516,8 +516,8 @@ async function saveProfile() {
         <!-- Calendar -->
         <button
           class="hs-nav-item"
-          :class="{ active: isActive('/calendar') }"
-          @click="navigateTo('/calendar')"
+          :class="{ active: isActive('/app/calendar') }"
+          @click="navigateTo('/app/calendar')"
         >
           <span class="mdi mdi-calendar-month-outline hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Calendar</span>
@@ -526,8 +526,8 @@ async function saveProfile() {
         <!-- Inventory -->
         <button
           class="hs-nav-item"
-          :class="{ active: isActive('/inventory') }"
-          @click="navigateTo('/inventory')"
+          :class="{ active: isActive('/app/inventory') }"
+          @click="navigateTo('/app/inventory')"
         >
           <span class="mdi mdi-package-variant-closed hs-nav-icon"></span>
           <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Inventory</span>
@@ -539,16 +539,16 @@ async function saveProfile() {
           <div v-if="!sidebarCollapsed || isMobile" class="hs-nav-section-label">Administration</div>
           <button
             class="hs-nav-item"
-            :class="{ active: isActive('/bhw') }"
-            @click="navigateTo('/bhw')"
+            :class="{ active: isActive('/app/bhw') }"
+            @click="navigateTo('/app/bhw')"
           >
             <span class="mdi mdi-account-group-outline hs-nav-icon"></span>
             <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">BHW Management</span>
           </button>
           <button
             class="hs-nav-item"
-            :class="{ active: isActive('/reports') }"
-            @click="navigateTo('/reports')"
+            :class="{ active: isActive('/app/reports') }"
+            @click="navigateTo('/app/reports')"
           >
             <span class="mdi mdi-chart-bar hs-nav-icon"></span>
             <span v-if="!sidebarCollapsed || isMobile" class="hs-nav-label">Reports</span>

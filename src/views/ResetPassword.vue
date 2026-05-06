@@ -84,7 +84,7 @@ const handleResetPassword = async () => {
 
     // Redirect to login after a short delay
     setTimeout(() => {
-      router.push('/')
+      router.push('/app/home')
     }, 3000)
 
   } catch (err) {

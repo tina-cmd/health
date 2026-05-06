@@ -33,7 +33,7 @@ const handleLogin = async () => {
     console.log('User data:', user)
 
     if (userRole === 'Admin' || userRole === 'BHW') {
-      router.push('/home')
+      router.push('/app/home')
     } else {
       toast.error('Unknown role. Please contact admin.')
       await supabase.auth.signOut()

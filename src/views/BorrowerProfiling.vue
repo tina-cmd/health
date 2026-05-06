@@ -315,25 +315,6 @@ async function addBorrowerFromMember(member) {
   }
 }
 
-async function addBorrowerManual() {
-  try {
-    if (!addBorrowerForm.value.firstname || !addBorrowerForm.value.lastname) {
-      return toast.warning('First name and last name are required')
-    }
-    const profile = await getOrCreateBorrowerProfile({
-      ...addBorrowerForm.value,
-      barangay: userBarangay.value,
-    })
-    toast.success('Borrower profile created')
-    showAddBorrowerForm.value = false
-    addBorrowerForm.value = { member_id: '', firstname: '', lastname: '', middlename: '', suffix: '', purok: '' }
-    await loadData()
-    return profile
-  } catch (err) {
-    toast.error('Failed to create borrower profile: ' + err.message)
-  }
-}
-
 function openMedicineForm(borrower) {
   medicineForm.value = {
     borrower_id: borrower.borrower_id,
@@ -791,37 +772,9 @@ onMounted(async () => {
               </div>
             </div>
           </div>
-
-          <div class="bp-divider">
-            <span>OR</span>
-          </div>
-
-          <!-- Manual entry -->
-          <div class="bp-add-section">
-            <h3>Manual Entry</h3>
-            <p class="hs-text-muted">Create a borrower profile without linking to a household member.</p>
-            <div class="hs-form-grid">
-              <div class="hs-form-group">
-                <label>First Name *</label>
-                <input v-model="addBorrowerForm.firstname" class="hs-input" placeholder="First name" />
-              </div>
-              <div class="hs-form-group">
-                <label>Last Name *</label>
-                <input v-model="addBorrowerForm.lastname" class="hs-input" placeholder="Last name" />
-              </div>
-              <div class="hs-form-group">
-                <label>Middle Name</label>
-                <input v-model="addBorrowerForm.middlename" class="hs-input" placeholder="Middle name" />
-              </div>
-              <div class="hs-form-group">
-                <label>Purok</label>
-                <input v-model="addBorrowerForm.purok" class="hs-input" placeholder="Purok" />
-              </div>
-            </div>
-            <button class="hs-btn hs-btn-primary" style="margin-top: 12px;" @click="addBorrowerManual">
-              <span class="mdi mdi-check"></span> Create Profile
-            </button>
-          </div>
+        </div>
+        <div class="hs-modal-footer">
+          <button class="hs-btn hs-btn-primary" @click="showAddBorrowerForm = false"><span class="mdi mdi-check"></span> Done</button>
         </div>
       </div>
     </div>

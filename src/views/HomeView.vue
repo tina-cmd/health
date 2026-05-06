@@ -12,6 +12,15 @@ const router = useRouter()
 const userRole = ref(null)
 const userName = ref('')
 const userBarangay = ref('')
+const dashboardTitle = computed(() => {
+  const barangayText = userBarangay.value || ''
+  const roleText = userRole.value || 'Dashboard'
+  if (!barangayText) return `${roleText} Dashboard`
+  if (roleText === 'Admin' || roleText === 'Barangay Health Committee') {
+    return `${barangayText} — Committee on Health Dashboard`
+  }
+  return `${barangayText} — ${roleText} Dashboard`
+})
 const loading = ref(true)
 
 // Year filter — dynamic, defaults to current year
@@ -275,7 +284,7 @@ function openHouseholdHeadRecords() {
         <div class="home-header-row">
           <div>
             <h1>Welcome, {{ userName }}</h1>
-            <p>{{ userBarangay }} &mdash; {{ userRole }} Dashboard</p>
+            <p>{{ dashboardTitle }}</p>
             <p class="hs-module-desc">Overview of barangay health statistics and population data.</p>
           </div>
           <div class="year-filter">
