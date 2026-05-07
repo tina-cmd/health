@@ -4,6 +4,7 @@ import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { calculateAge } from '@/utils/ageClassification'
 import { useServiceDetection } from '@/composables/useServiceDetection'
+import { formatFullName, formatNameDisplay } from '@/utils/tools'
 
 const sexDisplay = (v) => v === 'M' ? 'Male' : v === 'F' ? 'Female' : (v || '—')
 import { ref, onMounted, computed, watch } from 'vue'
@@ -202,7 +203,7 @@ const initChildcareRecord = async (member) => {
 }
 
 const selectMotherFromList = (mother) => {
-  const fullName = `${mother.firstname} ${mother.middlename ? mother.middlename + ' ' : ''}${mother.lastname}${mother.suffix ? ' ' + mother.suffix : ''}`.trim()
+  const fullName = formatNameDisplay(mother.firstname, mother.middlename, mother.lastname, mother.suffix)
   childcareRecord.value.mother_name = fullName
   mothersSearchQuery.value = ''
 }
@@ -1459,7 +1460,7 @@ const exportreportPdf = async () => {
                     </div>
                     <div v-else-if="filteredFemaleHeads.length > 0" class="mothers-dropdown">
                       <div v-for="mother in filteredFemaleHeads" :key="mother.head_id" class="mother-item" @click="selectMotherFromList(mother)">
-                        <div class="mother-name">{{ mother.firstname }} {{ mother.middlename ? mother.middlename + ' ' : '' }}{{ mother.lastname }}{{ mother.suffix ? ' ' + mother.suffix : '' }}</div>
+                        <div class="mother-name">{{ formatNameDisplay(mother.firstname, mother.middlename, mother.lastname, mother.suffix) }}</div>
                       </div>
                     </div>
                     <div v-else class="hs-text-muted" style="padding: 12px; text-align: center;">

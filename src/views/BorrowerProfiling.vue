@@ -4,6 +4,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { supabase } from '@/utils/supabase'
 import { useToast } from '@/composables/useToast'
 import { usePagination } from '@/composables/usePagination'
+import { formatFullName, formatNameDisplay } from '@/utils/tools'
 import { Pie } from 'vue-chartjs'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 
@@ -499,7 +500,7 @@ onMounted(async () => {
                   <td>
                     <div class="bp-table-name">
                       <div class="bp-avatar-sm"><span class="mdi mdi-account"></span></div>
-                      <strong>{{ b.lastname }}, {{ b.firstname }} {{ b.middlename }} {{ b.suffix }}</strong>
+                      <strong>{{ formatFullName(b.lastname, b.firstname, b.middlename, b.suffix) }}</strong>
                     </div>
                   </td>
                   <td>{{ b.purok || 'N/A' }}</td>
@@ -762,7 +763,7 @@ onMounted(async () => {
               >
                 <span class="mdi mdi-account-outline"></span>
                 <div>
-                  <strong>{{ m.lastname }}, {{ m.firstname }} {{ m.middlename }}</strong>
+                  <strong>{{ formatFullName(m.lastname, m.firstname, m.middlename) }}</strong>
                   <div class="hs-text-muted">{{ m.purok || 'No purok' }}</div>
                 </div>
                 <span class="mdi mdi-plus-circle" style="margin-left: auto; color: var(--hs-primary);"></span>

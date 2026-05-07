@@ -6,6 +6,7 @@ import { supabase } from '@/utils/supabase'
 import { useToast } from '@/composables/useToast'
 import { usePagination } from '@/composables/usePagination'
 import { calculateAge, getAgeGroupLabel } from '@/utils/ageClassification'
+import { formatNameDisplay } from '@/utils/tools'
 import {
   SERVICE_ELIGIBILITY_RULES,
   getEligibleServices,
@@ -61,7 +62,7 @@ const filteredMembers = computed(() => {
   if (searchQuery.value) {
     const q = searchQuery.value.toLowerCase()
     result = result.filter(m =>
-      `${m.firstname} ${m.lastname} ${m.middlename}`.toLowerCase().includes(q)
+      `${m.firstname} ${m.lastname} ${m.middlename !== 'N/A' ? m.middlename : ''}`.toLowerCase().includes(q)
     )
   }
 
@@ -450,7 +451,7 @@ onMounted(loadMembers)
           <tbody>
             <tr v-for="m in paginatedData" :key="m.member_id">
               <td>
-                <strong>{{ m.lastname }}, {{ m.firstname }}</strong> {{ m.middlename }} {{ m.suffix }}
+                <strong>{{ m.lastname }}, {{ m.firstname }}</strong> <span v-if="m.middlename && m.middlename !== 'N/A'">{{ m.middlename }}</span> <span v-if="m.suffix && m.suffix !== 'N/A'">{{ m.suffix }}</span>
                 <span v-if="m._isHead" class="hs-badge hs-badge-info" style="margin-left:4px;font-size:10px;">Head</span>
               </td>
               <td>{{ m._age !== null ? m._age : '—' }}</td>
@@ -587,7 +588,7 @@ onMounted(loadMembers)
           <div class="se-enroll-autofill">
             <div class="se-enroll-field-row">
               <span class="se-enroll-label">Name:</span>
-              <span>{{ enrollModal.member?.firstname }} {{ enrollModal.member?.middlename }} {{ enrollModal.member?.lastname }} {{ enrollModal.member?.suffix }}</span>
+              <span>{{ enrollModal.member?.firstname }} <span v-if="enrollModal.member?.middlename && enrollModal.member?.middlename !== 'N/A'">{{ enrollModal.member?.middlename }}</span> {{ enrollModal.member?.lastname }} <span v-if="enrollModal.member?.suffix && enrollModal.member?.suffix !== 'N/A'">{{ enrollModal.member?.suffix }}</span></span>
             </div>
             <div class="se-enroll-field-row">
               <span class="se-enroll-label">Age:</span>

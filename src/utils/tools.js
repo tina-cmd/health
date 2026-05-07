@@ -1,5 +1,46 @@
 import { supabase } from './supabase'
 
+// Utility function to format full names, treating "N/A" as empty
+export function formatFullName(firstname, lastname, middlename = '', suffix = '') {
+  const parts = []
+  
+  if (lastname) parts.push(lastname)
+  if (firstname) parts.push(firstname)
+  
+  // Only include middlename if it exists and is not "N/A"
+  if (middlename && middlename !== 'N/A' && middlename.trim() !== '') {
+    parts.push(middlename)
+  }
+  
+  // Only include suffix if it exists and is not "N/A"
+  if (suffix && suffix !== 'N/A' && suffix.trim() !== '') {
+    parts.push(suffix)
+  }
+  
+  return parts.join(', ').trim()
+}
+
+// Format name for display (firstname middlename lastname suffix)
+export function formatNameDisplay(firstname, middlename = '', lastname = '', suffix = '') {
+  const parts = []
+  
+  if (firstname) parts.push(firstname)
+  
+  // Only include middlename if it exists and is not "N/A"
+  if (middlename && middlename !== 'N/A' && middlename.trim() !== '') {
+    parts.push(middlename)
+  }
+  
+  if (lastname) parts.push(lastname)
+  
+  // Only include suffix if it exists and is not "N/A"
+  if (suffix && suffix !== 'N/A' && suffix.trim() !== '') {
+    parts.push(suffix)
+  }
+  
+  return parts.join(' ').trim()
+}
+
 // Tools helper — uses `tools` and `tool_transactions` tables
 
 export async function listTools() {

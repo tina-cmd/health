@@ -7,6 +7,7 @@ import { calculateAge, getAgeGroupLabel } from '@/utils/ageClassification'
 import { getEligibleServices } from '@/utils/serviceEligibility'
 import { recalcPopulation } from '@/utils/householdPopulation'
 import { usePagination } from '@/composables/usePagination'
+import { formatFullName, formatNameDisplay } from '@/utils/tools'
 
 const toast = useToast()
 const router = useRouter()
@@ -516,7 +517,7 @@ const filteredDirectoryMembers = computed(() => {
 
   if (!directorySearch.value.trim()) return base
   const q = directorySearch.value.toLowerCase()
-  return base.filter(m => `${m.lastname} ${m.firstname} ${m.middlename || ''} ${m._head.purok || ''}`.toLowerCase().includes(q))
+  return base.filter(m => `${m.lastname} ${m.firstname} ${m.middlename !== 'N/A' ? m.middlename : ''} ${m._head.purok || ''}`.toLowerCase().includes(q))
 })
 
 const { paginatedData: paginatedDirectoryMembers, ...dirPagination } = usePagination(filteredDirectoryMembers)
@@ -791,7 +792,7 @@ const onMotherHeadSelect = (event) => {
   useManualMotherInput.value = false
   const mother = femaleHeads.value.find(h => String(h.head_id) === String(selectedId))
   if (mother) {
-    quickAddForm.value.motherName = `${mother.firstname} ${mother.middlename ? mother.middlename + ' ' : ''}${mother.lastname}${mother.suffix ? ' ' + mother.suffix : ''}`.trim()
+    quickAddForm.value.motherName = formatNameDisplay(mother.firstname, mother.middlename, mother.lastname, mother.suffix)
   } else {
     quickAddForm.value.motherName = ''
   }
@@ -1244,7 +1245,7 @@ const saveQuickAddRecord = async () => {
                     <select v-model="selectedMotherHeadId" class="hs-select" @change="onMotherHeadSelect" required>
                       <option value="">Select mother</option>
                       <option v-for="mother in femaleHeads" :key="mother.head_id" :value="mother.head_id">
-                        {{ mother.firstname }} {{ mother.middlename ? mother.middlename + ' ' : '' }}{{ mother.lastname }}{{ mother.suffix ? ' ' + mother.suffix : '' }}
+                        {{ formatNameDisplay(mother.firstname, mother.middlename, mother.lastname, mother.suffix) }}
                       </option>
                       <option value="manual">Enter manually</option>
                     </select>
@@ -1820,7 +1821,7 @@ const saveQuickAddRecord = async () => {
           <div class="prof-detail-top">
             <div class="prof-detail-avatar"><span class="mdi mdi-home-account"></span></div>
             <div>
-              <h4 class="prof-detail-name">{{ headDetailItem.lastname }}, {{ headDetailItem.firstname }} {{ headDetailItem.middlename || '' }} {{ headDetailItem.suffix || '' }}</h4>
+              <h4 class="prof-detail-name">{{ formatFullName(headDetailItem.lastname, headDetailItem.firstname, headDetailItem.middlename, headDetailItem.suffix) }}</h4>
               <span class="prof-detail-tag">Household Head</span>
             </div>
           </div>
@@ -1856,7 +1857,7 @@ const saveQuickAddRecord = async () => {
           <div class="prof-detail-top">
             <div class="prof-detail-avatar prof-detail-avatar--member"><span class="mdi mdi-account"></span></div>
             <div>
-              <h4 class="prof-detail-name">{{ memberDetailItem.lastname }}, {{ memberDetailItem.firstname }} {{ memberDetailItem.middlename || '' }} {{ memberDetailItem.suffix || '' }}</h4>
+              <h4 class="prof-detail-name">{{ formatFullName(memberDetailItem.lastname, memberDetailItem.firstname, memberDetailItem.middlename, memberDetailItem.suffix) }}</h4>
               <span class="prof-detail-tag prof-detail-tag--member">{{ memberDetailItem.relationship || 'Member' }}</span>
             </div>
           </div>

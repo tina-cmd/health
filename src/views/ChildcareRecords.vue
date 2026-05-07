@@ -140,12 +140,12 @@ const fetchVitaminARecords = async () => {
       purok: record.purok,
       lastname: record.lastname,
       firstname: record.firstname,
-      middlename: record.middlename,
-      suffix: record.suffix,
+      middlename: normalizeNamePart(record.middlename),
+      suffix: normalizeNamePart(record.suffix),
       age: record.age,
       birthdate: record.birthdate ? record.birthdate.slice(0, 10) : '',
       gender: record.gender,
-      motherName: record.mother_name
+      motherName: normalizeMotherName(record.mother_name)
     }))
   } catch (e) {
     console.error(e)
@@ -179,7 +179,7 @@ const deleteRecord = async (record) => {
 const editRecordFunc = (record) => {
   editRecord.value = {
     ...record,
-    motherName: record.mother_name,
+    motherName: record.motherName || normalizeMotherName(record.mother_name),
   }
   showEditModal.value = true
 }
@@ -212,8 +212,23 @@ const saveEdit = async () => {
   }
 }
 
+const normalizeNamePart = (value) => {
+  if (value === null || value === undefined) return ''
+  const text = String(value).trim()
+  return text === '' || text.toUpperCase() === 'N/A' ? '' : text
+}
+
+const normalizeMotherName = (value) => {
+  if (value === null || value === undefined) return ''
+  return String(value)
+    .split(' ')
+    .map((part) => part.trim())
+    .filter((part) => part !== '' && part.toUpperCase() !== 'N/A')
+    .join(' ')
+}
+
 const archiveRecord = async (record) => {
-  if (!confirm(`Are you sure you want to archive the Vitamin A record for "${record.firstname} ${record.lastname}"?`)) {
+  if (confirm(`Are you sure you want to archive the Vitamin A record for "${record.firstname} ${record.lastname}"?`) === false) {
     return
   }
 
@@ -246,7 +261,7 @@ function downloadCsv(headers, rows, filename) {
 
 const exportCsv = () => {
   const headers = ['Purok','Surname','First Name','Mother Name','Sex','Birthday','Age in Years']
-  const rows = filteredRecords.value.map(r => [r.purok, r.surname, r.firstname, r.mother_name, r.sex, r.birthday, r.age])
+  const rows = filteredRecords.value.map(r => [r.purok, r.lastname, r.firstname, r.motherName, r.gender, r.birthdate, r.age])
   downloadCsv(headers, rows, 'childcare_records.csv')
 }
 const exportreportPdf = async () => {
